@@ -31,7 +31,7 @@ static void parser_next(parser *parser) {
 }
 
 static bool parser_parse_array(parser *parser, json_object *object) {
-    // [ 1, 2, 3, "abcd" ]
+    // [ 1, 2, [3], "abcd" ]
     // ^                  <- start post
 
     bool result = true;
@@ -133,7 +133,19 @@ static bool parser_parse_map(parser *parser, json_object *object) {
                 token_lit[parser->current_token.kind], lc.line, lc.col);
             return_defer(false);
         }
+
         parser_next(parser);
+
+        // if after comma we find the closing brace, error out
+        if (parser->current_token.kind == TOKEN_RBRACE) {
+            line_col lc =
+                calc_line_col(parser->lexer.buffer, parser->current_token.pos);
+            LOG(ERROR,
+                "Parser: unexpected closing brace after comma found at line "
+                "%zu, col %zu",
+                lc.line, lc.col);
+            return_defer(false);
+        }
     }
 
 defer:

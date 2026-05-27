@@ -96,7 +96,8 @@ void json_object_free(json_object *object) {
     }
 }
 
-// `file_content` does not necessarily have to be nul-terminated
+// `file_content` has to be nul-terminated
+// object is freed on error and zeroed out
 bool json_from_string(char *file_content, json_object *object) {
     String content = {0};
     string_append_cstr(&content, file_content);
@@ -107,10 +108,22 @@ bool json_from_string(char *file_content, json_object *object) {
         return_defer(false);
     }
 
+    // we need to check if after parsing we're at the end of the input
+    if (parser->lexer.pos < content.count) {
+        line_col lc =
+            calc_line_col(parser->lexer.buffer, parser->current_token.pos);
+        LOG(ERROR,
+            "Parser: unexpected character after parsing at line %zu, col %zu",
+            lc.line, lc.col);
+        return_defer(false);
+    }
+
 defer:
     parser_free(parser);
-    if (!result)
+    if (!result) {
         json_object_free(object);
+        *object = (json_object){0};
+    }
 
     return result;
 }

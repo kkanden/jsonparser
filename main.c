@@ -25,6 +25,7 @@ int main(int argc, char **argv) {
         usage(program);
         exit(1);
     }
+    string_append0(&content);
 
     json_object object = {0};
 
@@ -46,6 +47,7 @@ int main(int argc, char **argv) {
     }
 
 defer:
+    da_free(&content);
     json_object_free(&object);
 
     return result;
